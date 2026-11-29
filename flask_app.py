@@ -17,6 +17,9 @@ def main(amount,length):
     except:
         return "Error in parsing arguments"
 
+    amount = int(amount)
+    length = int(length)
+
     if amount + length > 300:
         return "You are requesting too many primes or primes of large length"
     primes = []
