@@ -1,7 +1,6 @@
 import scratchattach as sa
 import threading ,time
-from datetime import datetime
-from time import strftime
+from datetime import datetime, timedelta
 from random import randint
 from dataclasses import dataclass
 from functools import wraps
@@ -15,6 +14,8 @@ verificators = {}
 project = sa.get_project("1366081158") # project to post verification codes in
 comment_session = sa.login("-scratch_coin-", open("/home/ubuntu/scratch_password.txt", 'r').read().strip()) #login for smart notifications
 events = comment_session.connect_message_events()
+
+expire_time = 5 * 60 # seconds
 
 
 @dataclass
@@ -267,28 +268,83 @@ def register_shop_listener(shop_id):
 
     @client.request
     def authenticate(username, prime1, prime2, next_product):
+        verificator = verificators.get(username)
+
+        if verificator is not None:    
+            prime1 = int(prime1)
+            prime2 = int(prime2)
+            if not is_prime(prime1) or not is_prime(prime2):
+                print(f"[{get_time()}] User \"{username}\" tried bypassing security measures in function \"Authenticate\".")
+                return "Good try, but this is already fixed."
+
+            if verificator.expires_at < int(time.time()): # checks whether the verificator had expired
+                verificators.pop(username)
+            #else:
+            #    print(f"[{get_time()}] User \"{username}\" tried bypassing security measures in function \"Authenticate\" using the authenticate exploit.")
+            #    return "The Authenticate bypass of the security measures has been patched, good try though."
+
+            
+
         comments = project.comments(limit=100)
         comment = ""
-        for loop_comment in comments: # finds the laters comment from a user
+        for loop_comment in comments: # finds the latest comment from a user
             if loop_comment.author_name.lower() == username.lower():
                 comment = loop_comment
                 break
         if comment:
+            comment_id = int(comment.id)
+
+            if (datetime.now() - comment.datetime_created) > datetime.timedelta(minutes=3):
+                print(f"[{get_time()}] {username}'s verificator comment expired.")
+                return "Error|The most recent comment you posted is too old. Please restart the project and post a new one."
+
             comment = comment.content
+
             prime1 = int(prime1)
             prime2 = int(prime2)
             if not is_prime(prime1) or not is_prime(prime2): # checks if the primes sent by the user are actually prime
-                print(f"[{get_time()}] User \"{username}\" tried bypassing securty measures in function \"authenticate\".")
-                return "Good try, but it is already fixed."
+                print(f"[{get_time()}] User \"{username}\" tried bypassing securty measures in function \"Authenticate\"using the authenticate exploit.")
+                return "Good try, but this is already fixed."
             product = prime1 * prime2 # multiplies primes sent by the user
             #print(f"DEBUG:\nprime1: {prime1},\nprime2: {prime2},\ncurrent_product: {product},\nverificator.next_product: {comment},\nnext_product: {next_product}")
             if int(product) == int(comment): # checks the product
-                expires_at = int(time.time()) + 5 * 60 #adds five minutes
+                if comment_used(comment_id):
+                    print(f"[{get_time()}] User \"{username}\" tried bypassing  security measures in function \"authenticate\".")
+                    return "Good try, but this is already fixed."
+                if not add_comment_id(comment_id):
+                    print(f"[{get_time()}] Error in add_comment_id")
+                    return "Error|Something went wrong, please contact me in the comments."
+                expires_at = int(time.time()) + expire_time #adds five minutes
                 verificators[username] = Verificator(int(next_product), expires_at) # adds a verificator item
                 print(f"[{get_time()}] Authenticated user {username}")
                 return "Authenticated"
         print(f"[{get_time()}] Failed to authenticate user {username}")
         return "Failed"
+
+
+    def add_comment_id(comment_id):
+        db = get_db()
+        cursor = db.cursor()
+        try:
+            cursor.execute("INSERT INTO authentication_comments (id) VALUES (%s)", (comment_id,))
+            db.commit()
+        except MySQLdb.IntegrityError:
+            return False
+        return comment_used(comment_id)
+
+
+
+    def comment_used(comment_id):
+        db = get_db()
+        cursor = db.cursor()
+        cursor.execute("SELECT id FROM authentication_comments WHERE id = %s", (comment_id,))
+        res = cursor.fetchone()
+        if not res:
+            return False
+
+        return True
+
+
 
     def verified_request(func):
         @wraps(func)
@@ -299,6 +355,8 @@ def register_shop_listener(shop_id):
                 return status
             return func(username, *args, **kwargs)
         return wrapper
+
+
 
     def verify_user(username,prime1,prime2,next_product, function_name):
         verificator = verificators.get(username)
@@ -321,7 +379,7 @@ def register_shop_listener(shop_id):
             print(f"[{get_time()}] Verificator for user {username} expired in function: \"{function_name}\"")
             return "Expired|Please restart the project"
         if int(current_product) == int(verificator.next_product):
-            expires_at = int(time.time()) + 5 * 60 #adds five minures
+            expires_at = int(time.time()) + expire_time #adds five minures
             verificators[username] = Verificator(int(next_product), expires_at)
             print(f"[{get_time()}] Verified user \"{username}\" for function: \"{function_name}\"")
             return "Verified"
@@ -679,6 +737,11 @@ def register_shop_listener(shop_id):
         if shop_id != "1385838253":
             print(f"Shop id: {shop_id}")
             return "Error|You can only register shops in the main project"
+
+        cursor.execute("SELECT project_id from projects;")
+        projects = cursor.fetchall()
+        if add_shop_id in projects:
+            return "Error|This shop was already added before."
 
         project_author = sa.get_project(add_shop_id).author().username.lower()
 
