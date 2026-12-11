@@ -260,7 +260,7 @@ def register_shop_listener(shop_id):
     cloud = sa.get_tw_cloud(shop_id) # the shop listener
     client = cloud.requests()
 
-    scratch_cloud = comment_session.connect_cloud(shop_id)
+    scratch_cloud = comment_session.connect_scratch_cloud(shop_id)
     scratch_client = scratch_cloud.requests()
 
     shop_owner = sa.get_project(shop_id).author().username.lower()
