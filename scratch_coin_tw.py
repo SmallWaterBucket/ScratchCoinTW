@@ -220,7 +220,8 @@ def is_blocked(username):
     cursor = db.cursor()
     cursor.execute("SELECT blocked FROM balances WHERE username = %s;",(username,)) # DB format: (id, username, balance, read_notifications, accepted)
     response = cursor.fetchone()
-    return str(response[0])
+    return f"{str(response[0])};"
+
 def agreed_to_terms(username):
     add_new_user_if_non_existant(username)
     username = username.lower()
@@ -547,7 +548,7 @@ def register_shop_listener(shop_id):
         read_notifications = cursor.fetchone()[0]
         cursor.execute("SELECT COUNT(message) AS messages FROM notifications WHERE username = %s;", (username,)) # DB format: (id, username, balance, read_notifications, accepted)
         count = cursor.fetchone()[0]
-        return f"{read_notifications}|{count}|"
+        return f"{read_notifications}|{count}|;"
 
 
     @client.request
