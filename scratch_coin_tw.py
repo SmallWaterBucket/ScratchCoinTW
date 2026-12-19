@@ -1,6 +1,6 @@
 import scratchattach as sa
 import threading ,time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from random import randint
 from dataclasses import dataclass
 from functools import wraps
@@ -294,9 +294,9 @@ def register_shop_listener(shop_id):
         if comment:
             comment_id = int(comment.id)
 
-            print(f"Comment: {comment.datetime_created}")
-            return
-            #comment_time = datetime.strptime(comment.datetime_created, "")
+            #rint(f"Comment: {comment.datetime_created}")
+            #return
+            comment_time = datetime.strptime(comment.datetime_created, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
 
             if (datetime.now() - comment_time) > datetime.timedelta(minutes=expire_time):
                 print(f"[{get_time()}] {username}'s verificator comment expired.")
