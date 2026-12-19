@@ -298,7 +298,7 @@ def register_shop_listener(shop_id):
             #return
             comment_time = datetime.strptime(comment.datetime_created, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
 
-            if (datetime.now() - comment_time) > datetime.timedelta(minutes=expire_time):
+            if datetime.now(timezone.utc) - comment_time > timedelta(minutes=expire_time):
                 print(f"[{get_time()}] {username}'s verificator comment expired.")
                 return "Error|The most recent comment you posted is too old. Please restart the project and post a new one."
 
