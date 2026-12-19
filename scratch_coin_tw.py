@@ -294,7 +294,7 @@ def register_shop_listener(shop_id):
         if comment:
             comment_id = int(comment.id)
 
-            print(comment.datetime_created)
+            print(f"Comment: {comment.datetime_created}")
             return
             #comment_time = datetime.strptime(comment.datetime_created, "")
 
