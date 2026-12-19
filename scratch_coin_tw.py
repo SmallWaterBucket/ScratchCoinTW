@@ -214,13 +214,14 @@ def give(username, recepient, amount):
     add_balance(username, 0 - amount)
     add_balance(recepient, amount)
     return "Success"
+
 def is_blocked(username):
     username = username.lower()
     db = get_db()
     cursor = db.cursor()
     cursor.execute("SELECT blocked FROM balances WHERE username = %s;",(username,)) # DB format: (id, username, balance, read_notifications, accepted)
     response = cursor.fetchone()
-    return f"{str(response[0])};"
+    return {str(response[0])}
 
 def agreed_to_terms(username):
     add_new_user_if_non_existant(username)
@@ -732,7 +733,7 @@ def register_shop_listener(shop_id):
 
     @client.request
     def blocked(username):
-        return str(is_blocked(username))
+        return f"{str(is_blocked(username))};"
 
     @client.request
     @verified_request
