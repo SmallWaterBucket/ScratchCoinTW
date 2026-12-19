@@ -733,7 +733,7 @@ def register_shop_listener(shop_id):
 
     @client.request
     def blocked(username):
-        return f"{str(is_blocked(username))};"
+        return f"{is_blocked(username)};"
 
     @client.request
     @verified_request
