@@ -9,8 +9,9 @@ import MySQLdb
 import string
 import random
 from scratchattach.utils.requests import requests as scratch_http
+import hashlib
 
-verificators = {}
+verification_hashes = {}
 project = sa.get_project("1366081158") # project to post verification codes in
 comment_session = sa.login("-scratch_coin-", open("/home/ubuntu/scratch_password.txt", 'r').read().strip()) #login for smart notifications
 events = comment_session.connect_message_events()
@@ -264,29 +265,14 @@ def register_shop_listener(shop_id):
 
     shop_owner = sa.get_project(shop_id).author().username.lower()
 
-    @client.request
+    @client.request(thread=False)(thread=False)
     def ping(): #called when client receives request
+        print(f"[{get_time()}] Ping received")
         return "pong" #sends back 'pong' to the Scratch project
 
-    @client.request
-    def authenticate(username, prime1, prime2, next_product):
-        verificator = verificators.get(username)
-
-        if verificator is not None:    
-            prime1 = int(prime1)
-            prime2 = int(prime2)
-            if not is_prime(prime1) or not is_prime(prime2):
-                print(f"[{get_time()}] User \"{username}\" tried bypassing security measures in function \"Authenticate\".")
-                return "Good try, but this is already fixed."
-
-            if verificator.expires_at < int(time.time()): # checks whether the verificator had expired
-                verificators.pop(username)
-            #else:
-            #    print(f"[{get_time()}] User \"{username}\" tried bypassing security measures in function \"Authenticate\" using the authenticate exploit.")
-            #    return "The Authenticate bypass of the security measures has been patched, good try though."
-
-            
-
+    @client.request(thread=False)(thread=False)
+    def authenticate(username, prev_hash):
+        username = username.casefold()
         comments = project.comments(limit=100)
         comment = ""
         for loop_comment in comments: # finds the latest comment from a user
@@ -296,97 +282,83 @@ def register_shop_listener(shop_id):
         if comment:
             comment_id = int(comment.id)
 
-            #rint(f"Comment: {comment.datetime_created}")
-            #return
-            comment_time = datetime.strptime(comment.datetime_created, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
-
-            if datetime.now(timezone.utc) - comment_time > timedelta(seconds=expire_time):
-                print(f"[{get_time()}] {username}'s verificator comment expired.")
-                return "Error|The most recent comment you posted is too old. Please restart the project and post a new one."
-
             comment = comment.content
 
-            prime1 = int(prime1)
-            prime2 = int(prime2)
-            if not is_prime(prime1) or not is_prime(prime2): # checks if the primes sent by the user are actually prime
-                print(f"[{get_time()}] User \"{username}\" tried bypassing securty measures in function \"Authenticate\"using the authenticate exploit.")
-                return "Good try, but this is already fixed."
-            product = prime1 * prime2 # multiplies primes sent by the user
-            #print(f"DEBUG:\nprime1: {prime1},\nprime2: {prime2},\ncurrent_product: {product},\nverificator.next_product: {comment},\nnext_product: {next_product}")
-            if int(product) == int(comment): # checks the product
-                if comment_used(comment_id):
+            hash_of_prev_hash = sha_256(prev_hash)
+
+            #print(f"prev_hash: {prev_hash}")
+            #print(f"hash_of_prev_hash: {hash_of_prev_hash}")
+            #print(f"comment: {comment}")
+
+            if str(hash_of_prev_hash) == str(comment): # checks the hash
+
+                if not add_comment_id(comment_id):
                     print(f"[{get_time()}] User \"{username}\" tried bypassing  security measures in function \"authenticate\".")
                     return "Good try, but this is already fixed."
-                if not add_comment_id(comment_id):
-                    print(f"[{get_time()}] Error in add_comment_id")
-                    return "Error|Something went wrong, please contact me in the comments."
-                expires_at = int(time.time()) + expire_time #adds five minutes
-                verificators[username] = Verificator(int(next_product), expires_at) # adds a verificator item
+
+
+                verification_hashes[username] = str(prev_hash)
+
                 print(f"[{get_time()}] Authenticated user {username}")
-                return "Authenticated"
+                return "Authenticated"   
         print(f"[{get_time()}] Failed to authenticate user {username}")
         return "Failed"
-
+    
 
     def add_comment_id(comment_id):
         db = get_db()
         cursor = db.cursor()
+
         try:
-            cursor.execute("INSERT INTO authentication_comments (id) VALUES (%s)", (comment_id,))
+            cursor.execute(
+                "INSERT INTO authentication_comments (id) VALUES (%s)",
+                (comment_id,)
+            )
             db.commit()
+            return True
+
         except MySQLdb.IntegrityError:
-            return False
-        return comment_used(comment_id)
-
-
-
-    def comment_used(comment_id):
-        db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT id FROM authentication_comments WHERE id = %s", (comment_id,))
-        res = cursor.fetchone()
-        if not res:
+            db.rollback()
             return False
 
-        return True
+        finally:
+            cursor.close()
+            db.close()
 
+    def sha_256(input):
+        if len(input) > 64:
+            print(f"[{get_time()}] Somebody is trying to waste resources :(")
+            return 
+        return hashlib.sha256(input.encode("utf-8")).hexdigest()
 
 
     def verified_request(func):
         @wraps(func)
-        def wrapper(username, prime1, prime2, next_product, *args, **kwargs):
+        def wrapper(username, prev_hash, *args, **kwargs):
             function_name = func.__name__
-            status = verify_user(username, prime1, prime2, next_product,function_name)
+            status = verify_user(username, prev_hash,function_name)
             if status != "Verified":
                 return status
             return func(username, *args, **kwargs)
         return wrapper
 
+    def verify_user(username,prev_hash, function_name):
+        username = username.casefold()
 
+        verificator = verification_hashes.get(username)
 
-    def verify_user(username,prime1,prime2,next_product, function_name):
-        verificator = verificators.get(username)
-
-        if verificator is None:
+        if not verificator:
             print(f"User \"{username}\" tried executing \"{function_name}\" without authentication")
-            return "Not authenticated"
+            return "Not authenticated|Please restart the project and try again."
+        
+        hash_of_prev_hash = sha_256(prev_hash)
 
-        prime1 = int(prime1)
-        prime2 = int(prime2)
-        if not is_prime(prime1) or not is_prime(prime2):
-            print(f"[{get_time()}] User \"{username}\" tried bypassing securty measures in function \"{function_name}\".")
-            return "Good try, but it is already fixed."
-        current_product = prime1 * prime2
+        #print(f"prev_hash: {prev_hash}")
+        #print(f"hash_of_prev_hash: {hash_of_prev_hash}")
+        #print(f"verificator: {verificator}")
 
-        #print(f"DEBUG:\nprime1: {prime1},\nprime2: {prime2},\ncurrent_product: {current_product},\nverificator.next_product: {verificator.next_product},\nnext_product: {next_product}")
-
-        if verificator.expires_at < int(time.time()): # checks whether the verificator had expired
-            verificators.pop(username)
-            print(f"[{get_time()}] Verificator for user {username} expired in function: \"{function_name}\"")
-            return "Expired|Please restart the project"
-        if int(current_product) == int(verificator.next_product):
-            expires_at = int(time.time()) + expire_time #adds five minures
-            verificators[username] = Verificator(int(next_product), expires_at)
+        if str(hash_of_prev_hash) == str(verificator):
+            verification_hashes[username] = str(prev_hash)
             print(f"[{get_time()}] Verified user \"{username}\" for function: \"{function_name}\"")
             return "Verified"
         else:
@@ -394,33 +366,31 @@ def register_shop_listener(shop_id):
             return f"Failed|Failed to verify user: \"{username}\" for function: \"{function_name}\".|Something went wrong, please report it in the comments.|After that restart the project."
 
 
-
-
     #==========================================================================================================================
 
 
     # Your requests
 
-    @client.request
+    @client.request(thread=False)
     @verified_request # include this if you want to check for the legitimacy of the sender of the request
     def test(username, text):  # very simple example for how to use the verified requests
         return f"{str(username)} : {str(text)}"
 
-    @client.request
+    @client.request(thread=False)
     @verified_request # include this if you want to check for the legitimacy of the sender of the request
     def test2(username, text):  # very simple example for how to use the verified requests
         return f"test: {str(username)} : {str(text)}"
 
-    @client.request
+    @client.request(thread=False)
     def get_balance_request(username):
         print(f"[{get_time()}] Get balance was requested for user \"{username}\"")
         return f"{str(get_balance(username))};"
 
-    @client.request
+    @client.request(thread=False)
     def balance(username):
         return f"{str(get_balance(username))}"
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
     def give_request(username, recepient, amount, message):
         if not is_number(amount):
@@ -452,11 +422,11 @@ def register_shop_listener(shop_id):
 
         return f"Server:|Successfully gave {recepient} {amount} SC."
 
-    @client.request
+    @client.request(thread=False)
     def other_user_balance_request(username):
         return f"Get balance:|{username} has {get_balance(username)} SC."
 
-    @client.request
+    @client.request(thread=False)
     def agreed_to_terms_request(username):
         return agreed_to_terms(username)
 
@@ -466,7 +436,7 @@ def register_shop_listener(shop_id):
         except:
             return False
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
     def accept_terms(username, apple):
         add_new_user_if_non_existant(username)
@@ -481,7 +451,7 @@ def register_shop_listener(shop_id):
         response = cursor.fetchone()[0]
         return str(response)
 
-    @client.request
+    @client.request(thread=False)
     def leaderboard(username):
         username = username.lower()
         db = get_db()
@@ -511,7 +481,7 @@ def register_shop_listener(shop_id):
 
         return return_str
 
-    @client.request
+    @client.request(thread=False)
     def get_notifications(username):
         return "Notifications are disabled|Unfortunately notifications have been turned off for now to stay compliant with Scratch comunity guidelines. They will be brought back later on in a different manner."
         username = username.lower()
@@ -526,7 +496,7 @@ def register_shop_listener(shop_id):
             i+=1
         return f"{return_str};"
 
-    @client.request
+    @client.request(thread=False)
     def get_logs():
         return ":(| Logs have been turned off in order to stay compliant with Scratch's community guidelines."
         db = get_db()
@@ -540,7 +510,7 @@ def register_shop_listener(shop_id):
             i+=1
         return f"{return_str};"
 
-    @client.request
+    @client.request(thread=False)
     def read_notifications_question(username):
         username = username.lower()
         db = get_db()
@@ -552,7 +522,7 @@ def register_shop_listener(shop_id):
         return f"{read_notifications}|{count}|;"
 
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
     def read_notifications_announcment(username, number):
         username = username.lower()
@@ -562,7 +532,7 @@ def register_shop_listener(shop_id):
         db.commit()
         return "IGNORE"
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
     def add_charge(username, charge_who, amount, message):
 
@@ -592,7 +562,7 @@ def register_shop_listener(shop_id):
 
         return f"Success|Charged \"{charge_who}\" {amount}SC"
 
-    @client.request
+    @client.request(thread=False)
     def get_charges(username):
         username = username.lower()
         db = get_db()
@@ -606,7 +576,7 @@ def register_shop_listener(shop_id):
             return_str+="You haven't been charged yet.|After you are charged by a shop or another user, the charge will appear here."
         return f"{return_str};"
 
-    @client.request
+    @client.request(thread=False)
     def get_charge(charge_id, username):
         db = get_db()
         cursor = db.cursor()
@@ -623,7 +593,7 @@ def register_shop_listener(shop_id):
 
 
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
     def accept_charge(username, charge_id):
         username = username.lower()
@@ -651,7 +621,7 @@ def register_shop_listener(shop_id):
             return f"Failed|Failed to pay the charge {charge_id}.|If this continues hapenning and you are unsure why, ask me in the comments."
 
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
     def cancel_charge(username, charge_id):
         username = username.lower()
@@ -673,7 +643,7 @@ def register_shop_listener(shop_id):
         db.commit()
         return f"Success|Successfully canceled the charge {charge_id}."
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
     def block_user(username, block_who):
         username = username.lower()
@@ -689,7 +659,7 @@ def register_shop_listener(shop_id):
         return f"Success|Successfully blocked {block_who}."
 
 
-    @client.request
+    @client.request(thread=False)
     def shop_charge(sent_to, amount, message):
 
         sent_by = shop_owner
@@ -726,16 +696,18 @@ def register_shop_listener(shop_id):
         add_notification(sent_to,f"\"{sent_by}\" charged you {amount}SC for {message}")
         return "Success"
 
-    @client.request
+    @client.request(thread=False)
     @verified_request
-    def extend(username, apple):
+    def extend(username, next_end_of_hash_chain):
+        username = username.casefold()
+        verification_hashes[username] = next_end_of_hash_chain
         return "IGNORE"
 
-    @client.request
+    @client.request(thread=False)
     def blocked(username):
         return f"{is_blocked(username)};"
 
-    @client.request
+    @client.request(thread=False)(thread=False)
     @verified_request
     def add_shop(username, add_shop_id):
         username = username.lower()
@@ -772,7 +744,7 @@ def register_shop_listener(shop_id):
     def on_ready():
         print(f"Request handler for project {shop_id} is running")
 
-    client.start(thread=True) # thread=True is an optional argument. It makes the cloud requests handler run in a thread
+    client.start(thread=False) # thread=True is an optional argument. It makes the cloud requests handler run in a thread
 
 
 
