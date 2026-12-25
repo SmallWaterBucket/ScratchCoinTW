@@ -707,7 +707,7 @@ def register_shop_listener(shop_id):
     def blocked(username):
         return f"{is_blocked(username)};"
 
-    @client.request(thread=False)(thread=False)
+    @client.request(thread=False)
     @verified_request
     def add_shop(username, add_shop_id):
         username = username.lower()
