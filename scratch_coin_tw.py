@@ -265,12 +265,12 @@ def register_shop_listener(shop_id):
 
     shop_owner = sa.get_project(shop_id).author().username.lower()
 
-    @client.request(thread=False)(thread=False)
+    @client.request(thread=False)
     def ping(): #called when client receives request
         print(f"[{get_time()}] Ping received")
         return "pong" #sends back 'pong' to the Scratch project
 
-    @client.request(thread=False)(thread=False)
+    @client.request(thread=False)
     def authenticate(username, prev_hash):
         username = username.casefold()
         comments = project.comments(limit=100)
