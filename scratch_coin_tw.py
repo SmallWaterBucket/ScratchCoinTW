@@ -225,7 +225,7 @@ def is_blocked(username):
     cursor = db.cursor()
     cursor.execute("SELECT blocked FROM balances WHERE username = %s;",(username,)) # DB format: (id, username, balance, read_notifications, accepted)
     response = cursor.fetchone()
-    return {str(response[0])}
+    return str(response[0])
 
 def agreed_to_terms(username):
     add_new_user_if_non_existant(username)
@@ -726,7 +726,7 @@ def register_shop_listener(shop_id):
         #verification_hashes[username] = next_end_of_hash_chain
         #return "IGNORE"
 
-    @client.request(thread=False)
+    @client.request
     def blocked(username):
         return f"{is_blocked(username)};"
 
