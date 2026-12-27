@@ -274,39 +274,38 @@ def register_shop_listener(shop_id):
         return "pong" #sends back 'pong' to the Scratch project
 
     @client.request(thread=False)
-    def authenticate(username, prev_hash):
-        username = username.casefold()
+    def authenticate (prev_hash):
+        
         comments = project.comments(limit=100)
         comment = ""
-        for loop_comment in comments: # finds the latest comment from a user
-            if loop_comment.author_name.lower() == username.lower():
+        for loop_comment in comments: # finds the latest comment where the hash matches
+            if loop_comment.content == sha_256(prev_hash):
                 comment = loop_comment
                 break
+
         if comment:
             comment_id = int(comment.id)
 
             comment = comment.content
 
-            hash_of_prev_hash = sha_256(prev_hash)
+            username = comment.author().casefold()
 
+            #hash_of_prev_hash = sha_256(prev_hash)
             #print(f"prev_hash: {prev_hash}")
             #print(f"hash_of_prev_hash: {hash_of_prev_hash}")
             #print(f"comment: {comment}")
 
-            if str(hash_of_prev_hash) == str(comment): # checks the hash
+            if not add_comment_id(comment_id):
+                print(f"[{get_time()}] User \"{username}\" tried bypassing  security measures in function \"authenticate\".")
+                return "Good try, but this is already fixed."
 
-                if not add_comment_id(comment_id):
-                    print(f"[{get_time()}] User \"{username}\" tried bypassing  security measures in function \"authenticate\".")
-                    return "Good try, but this is already fixed."
-
-
-                verification_hashes[username] = str(prev_hash)
-
-                print(f"[{get_time()}] Authenticated user {username}")
-                return "Authenticated"   
+            
+            verification_hashes[username] = str(prev_hash)
+            print(f"[{get_time()}] Authenticated user {username}")
+            return f"Authenticated|{username};"
+        
         print(f"[{get_time()}] Failed to authenticate user {username}")
-        return "Failed"
-    
+        return "Failed"    
 
     def add_comment_id(comment_id):
         db = get_db()
