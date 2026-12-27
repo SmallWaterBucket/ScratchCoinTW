@@ -286,9 +286,9 @@ def register_shop_listener(shop_id):
         if comment:
             comment_id = int(comment.id)
 
-            comment = comment.content
-
             username = comment.author().casefold()
+
+            comment = comment.content
 
             #hash_of_prev_hash = sha_256(prev_hash)
             #print(f"prev_hash: {prev_hash}")
