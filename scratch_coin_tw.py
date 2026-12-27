@@ -349,7 +349,7 @@ def register_shop_listener(shop_id):
 
         if not verificator:
             print(f"User \"{username}\" tried executing \"{function_name}\" without authentication")
-            return "Not authenticated|Please restart the project and try again."
+            return "Not authenticated|Please restart the project and try again.;"
         
         hash_of_prev_hash = sha_256(prev_hash)
 
@@ -363,7 +363,7 @@ def register_shop_listener(shop_id):
             return "Verified"
         else:
             print(f"[{get_time()}] Failed to verify user: \"{username}\" for function: \"{function_name}\"")
-            return f"Failed|Failed to verify user: \"{username}\" for function: \"{function_name}\".|Something went wrong, please report it in the comments.|After that restart the project."
+            return f"Failed|Failed to verify user: \"{username}\" for function: \"{function_name}\".|Something went wrong, please report it in the comments.|After that restart the project.;"
 
 
     #==========================================================================================================================
