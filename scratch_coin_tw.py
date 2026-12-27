@@ -424,7 +424,7 @@ def register_shop_listener(shop_id):
 
     @client.request(thread=False)
     def other_user_balance_request(username):
-        return f"Get balance:|{username} has {get_balance(username)} SC."
+        return f"Get balance:|{username} has {get_balance(username)} SC.;"
 
     @client.request
     def agreed_to_terms_request(username):
@@ -479,11 +479,11 @@ def register_shop_listener(shop_id):
             return_str += f"{i})  {balance}{" " * (7 - len(str(balance)) - len(str(i)))}{person}|"
             i+=1
 
-        return return_str
+        return f"{return_str};"
 
     @client.request
     def get_notifications(username):
-        return "Notifications are disabled|Unfortunately notifications have been turned off for now to stay compliant with Scratch comunity guidelines. They will be brought back later on in a different manner."
+        return "Notifications are disabled|Unfortunately notifications have been turned off for now to stay compliant with Scratch comunity guidelines. They will be brought back later on in a different manner.;"
         username = username.lower()
         db = get_db()
         cursor = db.cursor()
@@ -498,7 +498,7 @@ def register_shop_listener(shop_id):
 
     @client.request
     def get_logs():
-        return ":(| Logs have been turned off in order to stay compliant with Scratch's community guidelines."
+        return ":(| Logs have been turned off in order to stay compliant with Scratch's community guidelines.;"
         db = get_db()
         cursor = db.cursor()
         cursor.execute("SELECT username, message FROM notifications;")
@@ -540,16 +540,16 @@ def register_shop_listener(shop_id):
         add_new_user_if_non_existant(charge_who)
 
         if not is_number(amount):
-            return "Error:|Please enter only numbers"
+            return "Error:|Please enter only numbers;"
 
         if agreed_to_terms(username) == "0":
-            return "Error:|You must first agree to the Terms of Use until doing anything else."
+            return "Error:|You must first agree to the Terms of Use until doing anything else.;"
 
         if is_blocked(username) == "1":
-                return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228"
+                return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228;"
 
         if not user_exists(charge_who):
-            return f"Error|User \"{charge_who}\" doesn't exist."
+            return f"Error|User \"{charge_who}\" doesn't exist.;"
 
         username = username.lower()
         charge_who = charge_who.lower()
@@ -560,7 +560,7 @@ def register_shop_listener(shop_id):
 
         add_notification(charge_who,f"\"{username}\" charged you {amount}SC for {message}")
 
-        return f"Success|Charged \"{charge_who}\" {amount}SC"
+        return f"Success|Charged \"{charge_who}\" {amount}SC;"
 
     @client.request
     def get_charges(username):
@@ -573,7 +573,7 @@ def register_shop_listener(shop_id):
         for id, sent_by, amount, message in charges:
             return_str+=f"ID: {id}    {sent_by} charged you {amount}SC for \"{message}\"|"
         if len(charges) == 0:
-            return_str+="You haven't been charged yet.|After you are charged by a shop or another user, the charge will appear here."
+            return_str+="You haven't been charged yet.|After you are charged by a shop or another user, the charge will appear here.;"
         return f"{return_str};"
 
     @client.request
@@ -583,11 +583,11 @@ def register_shop_listener(shop_id):
         cursor.execute("SELECT id, sent_by, sent_to, amount, message from charges WHERE id = %s",(charge_id,)) # DB format: (id, sent_by, sent_to, amount, message)
         charge = cursor.fetchall()
         if not charge:
-            return f"Wrong ID|The charge with the ID: {charge_id} doesn't exit.|Please check the ID and try again."
+            return f"Wrong ID|The charge with the ID: {charge_id} doesn't exit.|Please check the ID and try again.;"
         charge = charge[0]
         id, sent_by, sent_to, amount, message = charge
         if username.lower() != sent_to:
-            return f"Wrong ID|This charge wasn't sent to you.|Please check the ID and try again."
+            return f"Wrong ID|This charge wasn't sent to you.|Please check the ID and try again.;"
         return_str = f"Pay this charge?|ID: {id},|Send SC to: {sent_by},|Amount: {amount},|Message: {message};"
         return return_str
 
@@ -599,10 +599,10 @@ def register_shop_listener(shop_id):
         username = username.lower()
 
         if is_blocked(username) == "1":
-            return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228"
+            return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228;"
 
         if agreed_to_terms(username) == "0":
-            return "Error:|You must first agree to the Terms of Use until doing anything else."
+            return "Error:|You must first agree to the Terms of Use until doing anything else.;"
 
         db = get_db()
         cursor = db.cursor()
@@ -610,15 +610,15 @@ def register_shop_listener(shop_id):
         charge = cursor.fetchall()[0]
         sent_by, sent_to, amount, message = charge
         if username.lower() != sent_to:
-            return "Error:|You can only accept charges sent to you.|Try putting in the correct ID number."
+            return "Error:|You can only accept charges sent to you.|Try putting in the correct ID number.;"
         status = give(username,sent_by, amount)
         if status == "Success":
             add_notification(sent_by, f"\"{username}\" paid you {amount}SC for the charge \"{message}\".")
             cursor.execute("DELETE FROM charges WHERE id = %s",(charge_id,)) # DB format: (id, sent_by, sent_to, amount, message)
             db.commit()
-            return f"Success|Successfully paid the charge {charge_id}."
+            return f"Success|Successfully paid the charge {charge_id}.;"
         else:
-            return f"Failed|Failed to pay the charge {charge_id}.|If this continues hapenning and you are unsure why, ask me in the comments."
+            return f"Failed|Failed to pay the charge {charge_id}.|If this continues hapenning and you are unsure why, ask me in the comments.;"
 
 
     @client.request(thread=False)
@@ -627,10 +627,10 @@ def register_shop_listener(shop_id):
         username = username.lower()
 
         if is_blocked(username) == "1":
-            return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228"
+            return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228;"
 
         if agreed_to_terms(username) == "0":
-            return "Error:|You must first agree to the Terms of Use until doing anything else."
+            return "Error:|You must first agree to the Terms of Use until doing anything else.;"
 
         db = get_db()
         cursor = db.cursor()
@@ -638,17 +638,17 @@ def register_shop_listener(shop_id):
         charge = cursor.fetchone()[0]
         sent_to = charge
         if sent_to != username.lower():
-            return "Error:|You can only cancel charges sent to you.|Try putting in the correct ID number."
+            return "Error:|You can only cancel charges sent to you.|Try putting in the correct ID number.;"
         cursor.execute("DELETE FROM charges WHERE id = %s",(charge_id,)) # DB format: (id, sent_by, sent_to, amount, message)
         db.commit()
-        return f"Success|Successfully canceled the charge {charge_id}."
+        return f"Success|Successfully canceled the charge {charge_id}.;"
 
     @client.request(thread=False)
     @verified_request
     def block_user(username, block_who):
         username = username.lower()
         if username != "samurai228":
-            return "Server:|You cannot block people as you are not the owner of this project."
+            return "Server:|You cannot block people as you are not the owner of this project.;"
 
         block_who = block_who.lower()
 
@@ -656,7 +656,7 @@ def register_shop_listener(shop_id):
         cursor = db.cursor()
         cursor.execute("UPDATE balances SET blocked = 1 WHERE username = %s",(block_who,)) # DB format: (id, sent_by, sent_to, amount, message)
         db.commit()
-        return f"Success|Successfully blocked {block_who}."
+        return f"Success|Successfully blocked {block_who}.;"
 
 
     @client.request
@@ -668,22 +668,22 @@ def register_shop_listener(shop_id):
         add_new_user_if_non_existant(sent_to)
 
         if not is_number(amount):
-            return "Error:|Please enter only numbers"
+            return "Error:|Please enter only numbers;"
 
         if agreed_to_terms(sent_by) == "0":
-            return "Error:|You must first agree to the Terms of Use until doing anything else."
+            return "Error:|You must first agree to the Terms of Use until doing anything else.;"
 
         if agreed_to_terms(sent_to) == "0":
-            return "Error:|You must first agree to the Terms of Use until doing anything else."
+            return "Error:|You must first agree to the Terms of Use until doing anything else.;"
 
         if is_blocked(sent_by) == "1":
-                return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228"
+                return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228;"
 
         if not user_exists(sent_to):
-            return f"Error|User \"{sent_to}\" doesn't exist."
+            return f"Error|User \"{sent_to}\" doesn't exist.;"
 
         if not user_exists(sent_by):
-                return f"Error|User \"{sent_by}\" doesn't exist."
+                return f"Error|User \"{sent_by}\" doesn't exist.;"
         
 
         sent_by = sent_by.lower()
@@ -714,20 +714,20 @@ def register_shop_listener(shop_id):
 
         if shop_id != "1385838253":
             print(f"Shop id: {shop_id}")
-            return "Error|You can only register shops in the main project"
+            return "Error|You can only register shops in the main project;"
 
         cursor.execute("SELECT project_id from projects;")
         projects = cursor.fetchall()
         if add_shop_id in projects:
-            return "Error|This shop was already added before."
+            return "Error|This shop was already added before.;"
 
         project_author = sa.get_project(add_shop_id).author().username.lower()
 
         if is_blocked(username) == "1":
-            return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228"
+            return "You are blocked.|You cannot do anything in Scratch Coin as you have been banned for violating the Terms of Service.|If you think you have been banned without doing anything against the ToS you can always appeal in the comments.|-SAMURAI228;"
 
         if project_author != username:
-            return f"Error|The shop you are trying to add doesn't seem to belong to you.|You: {username}|Shop owner: {project_author}"
+            return f"Error|The shop you are trying to add doesn't seem to belong to you.|You: {username}|Shop owner: {project_author};"
 
         db = get_db()
         cursor = db.cursor()
@@ -737,7 +737,7 @@ def register_shop_listener(shop_id):
         print(f"[{get_time()}] Added project {add_shop_id}")
         register_shop_listener(str(add_shop_id))
 
-        return f"Success|Successfully integrated your shop into the ScratchCoin shop system. It should now work on TurboWarp."
+        return f"Success|Successfully integrated your shop into the ScratchCoin shop system. It should now work on TurboWarp.;"
 
     
     @client.event
