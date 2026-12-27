@@ -286,7 +286,7 @@ def register_shop_listener(shop_id):
         if comment:
             comment_id = int(comment.id)
 
-            username = comment.author().casefold()
+            username = comment.author().username.casefold()
 
             comment = comment.content
 
