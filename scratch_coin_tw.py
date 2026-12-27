@@ -742,7 +742,7 @@ def register_shop_listener(shop_id):
         db = get_db()
         cursor = db.cursor()
 
-        cursor.execute("SELECT 1 from projects WHERE project_id = %s LIMIT 1;", (add_shop_id))
+        cursor.execute("SELECT 1 from projects WHERE project_id = %s LIMIT 1;", (add_shop_id,))
 
         if cursor.fetchone():
             return "Error|This shop was already added before.;"
