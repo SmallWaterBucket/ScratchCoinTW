@@ -189,15 +189,18 @@ def set_balance(username, amount):
     cursor = db.cursor()
     cursor.execute("UPDATE balances set balance = %s where username = %s;",(amount,username)) # DB format: (id, username, balance, read_notifications, accepted)
     db.commit()
+
 def add_balance(username, amount):
     amount = int(amount)
     set_balance(username, get_balance(username) + amount)
+
 def is_number(value):
     try:
         int(value)
         return True
     except ValueError:
         return False
+    
 def add_new_user_if_non_existant(username):
     username = username.lower()
     db = get_db()
@@ -342,6 +345,21 @@ def register_shop_listener(shop_id):
             return func(username, *args, **kwargs)
         return wrapper
 
+    def cannot_contain_special_chars(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            for arg in args:
+                if (";" in arg or "|" in arg):
+                    return "Error|You can't send put ';' or '|' in any text.;"
+
+            for arg in kwargs.values():
+                if (";" in arg or "|" in arg):
+                    return "Error|You can't send put ';' or '|' in any text.;"
+
+            return func(*args,**kwargs)
+        
+        return wrapper
+
     def verify_user(username,prev_hash, function_name):
         username = username.casefold()
 
@@ -373,6 +391,7 @@ def register_shop_listener(shop_id):
 
     @client.request(thread=False)
     @verified_request # include this if you want to check for the legitimacy of the sender of the request
+    @cannot_contain_special_chars # include this if you want to omit arguments containing ';' or '|'
     def test(username, text):  # very simple example for how to use the verified requests
         return f"{str(username)} : {str(text)}"
 
@@ -392,6 +411,7 @@ def register_shop_listener(shop_id):
 
     @client.request(thread=False)
     @verified_request
+    @cannot_contain_special_chars
     def give_request(username, recepient, amount, message):
         if not is_number(amount):
             return "Error|Please enter only numbers;"
@@ -534,6 +554,7 @@ def register_shop_listener(shop_id):
 
     @client.request(thread=False)
     @verified_request
+    @cannot_contain_special_chars
     def add_charge(username, charge_who, amount, message):
 
         add_new_user_if_non_existant(username)
@@ -660,6 +681,7 @@ def register_shop_listener(shop_id):
 
 
     @client.request
+    @cannot_contain_special_chars
     def shop_charge(sent_to, amount, message):
 
         sent_by = shop_owner
@@ -698,10 +720,11 @@ def register_shop_listener(shop_id):
 
     @client.request(thread=False)
     @verified_request
-    def extend(username, next_end_of_hash_chain):
-        username = username.casefold()
-        verification_hashes[username] = next_end_of_hash_chain
+    def extend(username, next_end_of_hash_chain): # currently an unused function
         return "IGNORE"
+        #username = username.casefold()
+        #verification_hashes[username] = next_end_of_hash_chain
+        #return "IGNORE"
 
     @client.request(thread=False)
     def blocked(username):
@@ -716,9 +739,12 @@ def register_shop_listener(shop_id):
             print(f"Shop id: {shop_id}")
             return "Error|You can only register shops in the main project;"
 
-        cursor.execute("SELECT project_id from projects;")
-        projects = cursor.fetchall()
-        if add_shop_id in projects:
+        db = get_db()
+        cursor = db.cursor()
+
+        cursor.execute("SELECT 1 from projects WHERE project_id = %s LIMIT 1;", (add_shop_id))
+
+        if cursor.fetchone():
             return "Error|This shop was already added before.;"
 
         project_author = sa.get_project(add_shop_id).author().username.lower()
@@ -729,8 +755,6 @@ def register_shop_listener(shop_id):
         if project_author != username:
             return f"Error|The shop you are trying to add doesn't seem to belong to you.|You: {username}|Shop owner: {project_author};"
 
-        db = get_db()
-        cursor = db.cursor()
         cursor.execute("INSERT INTO projects (project_id, owner) VALUES (%s,%s)",(add_shop_id, username))
         db.commit()
 
