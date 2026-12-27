@@ -350,11 +350,11 @@ def register_shop_listener(shop_id):
         def wrapper(*args, **kwargs):
             for arg in args:
                 if (";" in arg or "|" in arg):
-                    return "Error|You can't send put ';' or '|' in any text.;"
+                    return "Error|You can't put semicolons and/or the vertical bar character in any text."
 
             for arg in kwargs.values():
                 if (";" in arg or "|" in arg):
-                    return "Error|You can't send put ';' or '|' in any text.;"
+                    return "Error|You can't put semicolons and/or the vertical bar character in any text."
 
             return func(*args,**kwargs)
         
