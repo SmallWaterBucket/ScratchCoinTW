@@ -381,12 +381,12 @@ def register_shop_listener(shop_id):
     def test2(username, text):  # very simple example for how to use the verified requests
         return f"test: {str(username)} : {str(text)}"
 
-    @client.request(thread=False)
+    @client.request
     def get_balance_request(username):
         print(f"[{get_time()}] Get balance was requested for user \"{username}\"")
         return f"{str(get_balance(username))};"
 
-    @client.request(thread=False)
+    @client.request
     def balance(username):
         return f"{str(get_balance(username))}"
 
@@ -426,7 +426,7 @@ def register_shop_listener(shop_id):
     def other_user_balance_request(username):
         return f"Get balance:|{username} has {get_balance(username)} SC."
 
-    @client.request(thread=False)
+    @client.request
     def agreed_to_terms_request(username):
         return agreed_to_terms(username)
 
@@ -451,7 +451,7 @@ def register_shop_listener(shop_id):
         response = cursor.fetchone()[0]
         return str(response)
 
-    @client.request(thread=False)
+    @client.request
     def leaderboard(username):
         username = username.lower()
         db = get_db()
@@ -481,7 +481,7 @@ def register_shop_listener(shop_id):
 
         return return_str
 
-    @client.request(thread=False)
+    @client.request
     def get_notifications(username):
         return "Notifications are disabled|Unfortunately notifications have been turned off for now to stay compliant with Scratch comunity guidelines. They will be brought back later on in a different manner."
         username = username.lower()
@@ -496,7 +496,7 @@ def register_shop_listener(shop_id):
             i+=1
         return f"{return_str};"
 
-    @client.request(thread=False)
+    @client.request
     def get_logs():
         return ":(| Logs have been turned off in order to stay compliant with Scratch's community guidelines."
         db = get_db()
@@ -510,7 +510,7 @@ def register_shop_listener(shop_id):
             i+=1
         return f"{return_str};"
 
-    @client.request(thread=False)
+    @client.request
     def read_notifications_question(username):
         username = username.lower()
         db = get_db()
@@ -562,7 +562,7 @@ def register_shop_listener(shop_id):
 
         return f"Success|Charged \"{charge_who}\" {amount}SC"
 
-    @client.request(thread=False)
+    @client.request
     def get_charges(username):
         username = username.lower()
         db = get_db()
@@ -576,7 +576,7 @@ def register_shop_listener(shop_id):
             return_str+="You haven't been charged yet.|After you are charged by a shop or another user, the charge will appear here."
         return f"{return_str};"
 
-    @client.request(thread=False)
+    @client.request
     def get_charge(charge_id, username):
         db = get_db()
         cursor = db.cursor()
@@ -659,7 +659,7 @@ def register_shop_listener(shop_id):
         return f"Success|Successfully blocked {block_who}."
 
 
-    @client.request(thread=False)
+    @client.request
     def shop_charge(sent_to, amount, message):
 
         sent_by = shop_owner
@@ -757,4 +757,4 @@ for loop_project in projects:
     register_shop_listener(str(loop_project[0]))
 
 print(f"[{get_time()}] Connected to all {len(projects) - 1} shops")
-events.start()
+events.start(thread=True)
